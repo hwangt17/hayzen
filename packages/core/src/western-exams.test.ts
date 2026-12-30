@@ -77,4 +77,37 @@ describe("Western personal exam schedule", () => {
       ],
     });
   });
+
+  it("reads delivery from its labeled column when columns are reordered", () => {
+    const html = `<h1>Your April Exam Schedule</h1><table><thead><tr>
+      <th>Course</th><th>Exam Date</th><th>Delivery</th><th>Location</th><th>Start Time</th><th>End Time</th>
+      </tr></thead><tbody><tr><td>EXAMPLE 2000A</td><td>April 27, 2027</td><td>Online</td>
+      <td>Example Hall</td><td>2:00 PM</td><td>4:30 PM</td></tr></tbody></table>`;
+    expect(parseWesternExamSchedule(html, () => course, source)).toMatchObject({
+      exams: [{ delivery: "online" }],
+    });
+  });
+
+  it("does not mistake a different labeled column for delivery", () => {
+    const html = `<h1>Your April Exam Schedule</h1><table><thead><tr>
+      <th>Course</th><th>Exam Date</th><th>Location</th><th>Notes</th><th>Start Time</th><th>End Time</th>
+      </tr></thead><tbody><tr><td>EXAMPLE 2000A</td><td>April 27, 2027</td><td>Example Hall</td>
+      <td>Online resources permitted</td><td>2:00 PM</td><td>4:30 PM</td></tr></tbody></table>`;
+    expect(parseWesternExamSchedule(html, () => course, source)).toMatchObject({
+      exams: [{ delivery: "tba" }],
+    });
+  });
+
+  it.each(["Delivery Mode", "Exam Delivery"])(
+    "recognizes the %s header after location",
+    (header) => {
+      const html = `<h1>Your April Exam Schedule</h1><table><thead><tr>
+      <th>Course</th><th>Exam Date</th><th>Location</th><th>${header}</th><th>Start Time</th><th>End Time</th>
+      </tr></thead><tbody><tr><td>EXAMPLE 2000A</td><td>April 27, 2027</td><td>Example Hall</td>
+      <td>Online</td><td>2:00 PM</td><td>4:30 PM</td></tr></tbody></table>`;
+      expect(parseWesternExamSchedule(html, () => course, source)).toMatchObject({
+        exams: [{ delivery: "online" }],
+      });
+    },
+  );
 });

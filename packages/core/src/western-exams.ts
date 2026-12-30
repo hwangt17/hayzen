@@ -27,6 +27,15 @@ export function parseWesternExamSchedule(
     const endCol = columns.findIndex((c) => /^end\s*time$/.test(c));
     const locationCol = columns.findIndex((c) => /^(?:location|building|room)/.test(c));
     const notesCol = columns.findIndex((c) => /^notes?$/.test(c));
+    const labeledDeliveryCol = columns.findIndex((c) =>
+      /^(?:(?:exam |assessment )?(?:delivery(?: mode)?|mode))$/.test(c),
+    );
+    const deliveryCol =
+      labeledDeliveryCol >= 0
+        ? labeledDeliveryCol
+        : locationCol >= 0 && columns[locationCol + 1] === ""
+          ? locationCol + 1
+          : -1;
     if (courseCol < 0 || dateCol < 0 || startCol < 0) continue;
     // Browsers insert a tbody around bare rows, but the portal fetch reads the original HTML.
     const afterHeader = table.body.slice(header.end);
@@ -84,9 +93,9 @@ export function parseWesternExamSchedule(
         endTime,
         ...(durationMinutes ? { durationMinutes } : {}),
         ...(cells[locationCol] ? { location: cells[locationCol].slice(0, 180) } : {}),
-        delivery: /in-person/i.test(cells[locationCol + 1] ?? "")
+        delivery: /in-person/i.test(cells[deliveryCol] ?? "")
           ? "in_person"
-          : /online/i.test(cells[locationCol + 1] ?? "")
+          : /online/i.test(cells[deliveryCol] ?? "")
             ? "online"
             : "tba",
         alternate: false,
